@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GA360 BigQuery Access - ALFA</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        
+        .flow-arrow {
+            position: relative;
+        }
+        .flow-arrow::after {
+            content: '';
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 8px solid transparent;
+            border-right: 8px solid transparent;
+        }
+        .arrow-down-green::after {
+            bottom: -8px;
+            border-top: 8px solid #22c55e;
+        }
+        .arrow-down-red::after {
+            bottom: -8px;
+            border-top: 8px solid #ef4444;
+        }
+        .arrow-down-blue::after {
+            bottom: -8px;
+            border-top: 8px solid #3b82f6;
+        }
+        
+        .blocked-overlay {
+            background: repeating-linear-gradient(
+                45deg,
+                transparent,
+                transparent 10px,
+                rgba(239, 68, 68, 0.1) 10px,
+                rgba(239, 68, 68, 0.1) 20px
+            );
+        }
+        
+        .pulse-green {
+            animation: pulse-green 2s infinite;
+        }
+        @keyframes pulse-green {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.4); }
+            50% { box-shadow: 0 0 0 10px rgba(34, 197, 94, 0); }
+        }
+        
+        .data-flow {
+            background: linear-gradient(180deg, transparent 0%, rgba(59, 130, 246, 0.1) 50%, transparent 100%);
+            animation: flow 2s ease-in-out infinite;
+        }
+        @keyframes flow {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+    </style>
+</head>
+<body class="bg-slate-900 min-h-screen p-6">
+    <div class="max-w-7xl mx-auto">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-bold text-white mb-2">GA360 BigQuery Access Request</h1>
+            <p class="text-slate-400">ALFA Digital Analytics Infrastructure</p>
+        </div>
+
+        <!-- Toggle -->
+        <div class="flex justify-center mb-8">
+            <div class="bg-slate-800 rounded-full p-1 flex gap-1">
+                <button id="btn-current" onclick="showState('current')" class="px-6 py-2 rounded-full text-sm font-medium transition-all bg-red-500 text-white">
+                    ❌ Estado Atual (Bloqueado)
+                </button>
+                <button id="btn-needed" onclick="showState('needed')" class="px-6 py-2 rounded-full text-sm font-medium transition-all text-slate-400 hover:text-white">
+                    ✅ Estado Desejado (Desbloqueado)
+                </button>
+            </div>
+        </div>
+
+        <!-- Current State -->
+        <div id="state-current" class="space-y-4">
+            <!-- Website -->
+            <div class="flex justify-center">
+                <div class="bg-slate-800 border border-slate-700 rounded-xl p-4 w-full max-w-2xl">
+                    <div class="flex items-center gap-3 mb-2">
+                        <div class="w-10 h-10 bg-emerald-500/20 rounded-lg flex items-center justify-center">
+                            <span class="text-xl">🌐</span>
+                        </div>
+                        <div>
+                            <h3 class="text-white font-semibold">ALFA Website</h3>
+                            <p class="text-slate-500 text-sm">alfa.bet.br</p>
+                        </div>
+                    </div>
+                    <p class="text-slate-400 text-sm">Usuários navegando, jogando, depositando</p>
+                </div>
+            </div>
+
+            <!-- Arrow -->
+            <div class="flex justify-center">
+                <div class="flex flex-col items-center">
+                    <div class="w-0.5 h-8 bg-green-500"></div>
+                    <div class="text-xs text-green-400 bg-green-500/10 px-2 py-1 rounded">gtag.js events</div>
+                    <div class="w-0.5 h-8 bg-green-500 flow-arrow arrow-down-green"></div>
+                </div>
+            </div>
+
+            <!-- GA360 -->
+            <div class="flex justify-center">
+                <div class="bg-slate-800 border border-blue-500/50 rounded-xl p-4 w-full max-w-2xl">
+                    <div class="flex items-center gap-3 mb-2">
+                        <div class="w-10 h-10 bg-blue-500/20 rounded-lg flex items-center justify-center">
+                            <span class="text-xl">📊</span>
+                        </div>
+                        <div>
+                            <h3 class="text-white font-semibold">Google Analytics 360</h3>
+                            <p class="text-slate-500 text-sm">Property: G-QJ4TXVZG9Z</p>
+                        </div>
+                        <span class="ml-auto text-xs bg-blue-500/20 text-blue-400 px-2 py-1 rounded">Owner: Ampfy</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Arrow with Warning -->
+            <div class="flex justify-center">
+                <div class="flex flex-col items-center">
+                    <div class="w-0.5 h-6 bg-amber-500"></div>
+                    <div class="text-xs text-amber-400 bg-amber-500/10 px-2 py-1 rounded flex items-center gap-1">
+                        <span>⚠️</span> BigQuery Export Link (ÚNICO - máximo 1)
+                    </div>
+                    <div class="w-0.5 h-6 bg-amber-500 flow-arrow arrow-down-blue"></div>
+                </div>
+            </div>
+
+            <!-- Agency BigQuery -->
+            <div class="flex justify-center">
+                <div class="bg-slate-800 border-2 border-red-500/50 rounded-xl p-4 w-full max-w-2xl blocked-overlay">
+                    <div class="flex items-center gap-3 mb-2">
+                        <div class="w-10 h-10 bg-purple-500/20 rounded-lg flex items-center justify-center">
+                            <span class="text-xl">🗄️</span>
+                        </div>
+                        <div>
+                            <h3 class="text-white font-semibold">BigQuery da Agência</h3>
+                            <p class="text-slate-500 text-sm">Project: ampfy-databse</p>
+                        </div>
+                        <span class="ml-auto text-xs bg-red-500/20 text-red-400 px-2 py-1 rounded">❌ SEM ACESSO</span>
+                    </div>
+                    <div class="bg-slate-900/50 rounded-lg p-3 mt-3">
+                        <p class="text-slate-500 text-xs font-mono">Dataset: analytics_469644850</p>
+                        <p class="text-slate-500 text-xs font-mono">Project ID: 879187874934</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Blocked Section -->
+            <div class="flex justify-center">
+                <div class="bg-red-500/10 border border-red-500/30 rounded-xl p-6 w-full max-w-2xl text-center">
+                    <div class="text-4xl mb-3">🚫</div>
+                    <h3 class="text-red-400 font-bold text-lg mb-2">BLOQUEADO</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
+                        <div class="bg-red-500/10 rounded-lg p-3">
+                            <p class="text-red-400">❌ Não podemos consultar dados GA360</p>
+                        </div>
+                        <div class="bg-red-500/10 rounded-lg p-3">
+                            <p class="text-red-400">❌ Não podemos criar dashboards de atribuição</p>
+                        </div>
+                        <div class="bg-red-500/10 rounded-lg p-3">
+                            <p class="text-red-400">❌ Não podemos unir web + gaming</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Our Orphaned Project -->
+            <div class="flex justify-center mt-6">
+                <div class="bg-slate-800/50 border border-slate-700 border-dashed rounded-xl p-4 w-full max-w-2xl opacity-60">
+                    <div class="flex items-center gap-3 mb-2">
+                        <div class="w-10 h-10 bg-slate-600/20 rounded-lg flex items-center justify-center">
+                            <span class="text-xl">📦</span>
+                        </div>
+                        <div>
+                            <h3 class="text-slate-400 font-semibold">Nosso BigQuery (Órfão)</h3>
+                            <p class="text-slate-600 text-sm">alfa-digital-ga4</p>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap gap-2 mt-2">
+                        <span class="text-xs bg-slate-700 text-slate-400 px-2 py-1 rounded">✓ OMEGA data</span>
+                        <span class="text-xs bg-slate-700 text-slate-400 px-2 py-1 rounded">✓ POT data</span>
+                        <span class="text-xs bg-slate-700 text-slate-400 px-2 py-1 rounded">✓ ClickHouse</span>
+                        <span class="text-xs bg-red-500/20 text-red-400 px-2 py-1 rounded">✗ Sem GA360</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Needed State -->
+        <div id="state-needed" class="space-y-4 hidden">
+            <!-- Website -->
+            <div class="flex justify-center">
+                <div class="bg-slate-800 border border-slate-700 rounded-xl p-4 w-full max-w-2xl">
+                    <div class="flex items-center gap-3 mb-2">
+                        <div class="w-10 h-10 bg-emerald-500/20 rounded-lg flex items-center justify-center">
+                            <span class="text-xl">🌐</span>
+                        </div>
+                        <div>
+                            <h3 class="text-white font-semibold">ALFA Website</h3>
+                            <p class="text-slate-500 text-sm">alfa.bet.br</p>
+                        </div>
+                    </div>
+                    <p class="text-slate-400 text-sm">Usuários navegando, jogando, depositando</p>
+                </div>
+            </div>
+
+            <!-- Arrow -->
+            <div class="flex justify-center">
+                <div class="flex flex-col items-center">
+                    <div class="w-0.5 h-8 bg-green-500"></div>
+                    <div class="text-xs text-green-400 bg-green-500/10 px-2 py-1 rounded">gtag.js events</div>
+                    <div class="w-0.5 h-8 bg-green-500 flow-arrow arrow-down-green"></div>
+                </div>
+            </div>
+
+            <!-- GA360 -->
+            <div class="flex justify-center">
+                <div class="bg-slate-800 border border-blue-500/50 rounded-xl p-4 w-full max-w-2xl">
+                    <div class="flex items-center gap-3 mb-2">
+                        <div class="w-10 h-10 bg-blue-500/20 rounded-lg flex items-center justify-center">
+                            <span class="text-xl">📊</span>
+                        </div>
+                        <div>
+                            <h3 class="text-white font-semibold">Google Analytics 360</h3>
+                            <p class="text-slate-500 text-sm">Property: G-QJ4TXVZG9Z</p>
+                        </div>
+                        <span class="ml-auto text-xs bg-blue-500/20 text-blue-400 px-2 py-1 rounded">Owner: Ampfy</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Arrow -->
+            <div class="flex justify-center">
+                <div class="flex flex-col items-center">
+                    <div class="w-0.5 h-6 bg-blue-500"></div>
+                    <div class="text-xs text-blue-400 bg-blue-500/10 px-2 py-1 rounded">BigQuery Export Link</div>
+                    <div class="w-0.5 h-6 bg-blue-500 flow-arrow arrow-down-blue"></div>
+                </div>
+            </div>
+
+            <!-- Agency BigQuery - With Access -->
+            <div class="flex justify-center">
+                <div class="bg-slate-800 border-2 border-green-500/50 rounded-xl p-4 w-full max-w-2xl pulse-green">
+                    <div class="flex items-center gap-3 mb-2">
+                        <div class="w-10 h-10 bg-purple-500/20 rounded-lg flex items-center justify-center">
+                            <span class="text-xl">🗄️</span>
+                        </div>
+                        <div>
+                            <h3 class="text-white font-semibold">BigQuery da Agência</h3>
+                            <p class="text-slate-500 text-sm">Project: ampfy-databse</p>
+                        </div>
+                        <span class="ml-auto text-xs bg-green-500/20 text-green-400 px-2 py-1 rounded">✅ COM ACESSO</span>
+                    </div>
+                    <div class="bg-slate-900/50 rounded-lg p-3 mt-3">
+                        <p class="text-slate-500 text-xs font-mono">Dataset: analytics_469644850</p>
+                        <div class="mt-2 space-y-1">
+                            <div class="flex items-center gap-2">
+                                <span class="text-green-400">✓</span>
+                                <span class="text-green-400 text-xs">r2arthur@gmail.com (BigQuery Data Viewer)</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-green-400">✓</span>
+                                <span class="text-green-400 text-xs">r2@arthur.kitchen (BigQuery Data Viewer)</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Arrow with Data Flow -->
+            <div class="flex justify-center">
+                <div class="flex flex-col items-center">
+                    <div class="w-0.5 h-6 bg-green-500"></div>
+                    <div class="text-xs text-green-400 bg-green-500/10 px-2 py-1 rounded flex items-center gap-1">
+                        <span>🔓</span> READ-ONLY queries (cross-project)
+                    </div>
+                    <div class="w-0.5 h-6 bg-green-500 flow-arrow arrow-down-green"></div>
+                </div>
+            </div>
+
+            <!-- Our Analytics - Connected -->
+            <div class="flex justify-center">
+                <div class="bg-gradient-to-br from-slate-800 to-emerald-900/30 border-2 border-emerald-500/50 rounded-xl p-4 w-full max-w-2xl">
+                    <div class="flex items-center gap-3 mb-3">
+                        <div class="w-10 h-10 bg-emerald-500/20 rounded-lg flex items-center justify-center">
+                            <span class="text-xl">🚀</span>
+                        </div>
+                        <div>
+                            <h3 class="text-white font-semibold">ALFA Analytics (Nosso Lado)</h3>
+                            <p class="text-emerald-400 text-sm">alfa-digital-ga4 + ampfy-databse</p>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div class="bg-emerald-500/10 rounded-lg p-3 flex items-center gap-2">
+                            <span class="text-emerald-400">✅</span>
+                            <span class="text-emerald-300 text-sm">Query GA360 data</span>
+                        </div>
+                        <div class="bg-emerald-500/10 rounded-lg p-3 flex items-center gap-2">
+                            <span class="text-emerald-400">✅</span>
+                            <span class="text-emerald-300 text-sm">Join com OMEGA/POT</span>
+                        </div>
+                        <div class="bg-emerald-500/10 rounded-lg p-3 flex items-center gap-2">
+                            <span class="text-emerald-400">✅</span>
+                            <span class="text-emerald-300 text-sm">Looker Studio dashboards</span>
+                        </div>
+                        <div class="bg-emerald-500/10 rounded-lg p-3 flex items-center gap-2">
+                            <span class="text-emerald-400">✅</span>
+                            <span class="text-emerald-300 text-sm">Attribution reports</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Success Section -->
+            <div class="flex justify-center">
+                <div class="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-6 w-full max-w-2xl text-center">
+                    <div class="text-4xl mb-3">✨</div>
+                    <h3 class="text-emerald-400 font-bold text-lg mb-2">DESBLOQUEADO</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
+                        <div class="bg-emerald-500/10 rounded-lg p-3">
+                            <p class="text-emerald-400">✅ Visibilidade completa da jornada</p>
+                        </div>
+                        <div class="bg-emerald-500/10 rounded-lg p-3">
+                            <p class="text-emerald-400">✅ Web + gaming unificados</p>
+                        </div>
+                        <div class="bg-emerald-500/10 rounded-lg p-3">
+                            <p class="text-emerald-400">✅ Dashboards de atribuição</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- The Ask Box -->
+        <div class="mt-8 bg-gradient-to-r from-blue-900/50 to-purple-900/50 border border-blue-500/30 rounded-xl p-6 max-w-2xl mx-auto">
+            <h3 class="text-white font-bold text-lg mb-4 flex items-center gap-2">
+                <span>🎯</span> O Pedido (30 segundos para a agência)
+            </h3>
+            <div class="bg-slate-900/50 rounded-lg p-4 font-mono text-sm">
+                <p class="text-slate-300 mb-2">Adicionar como <span class="text-blue-400">BigQuery Data Viewer</span>:</p>
+                <div class="space-y-1 text-green-400">
+                    <p>• r2arthur@gmail.com</p>
+                    <p>• r2@arthur.kitchen</p>
+                </div>
+                <p class="text-slate-500 mt-3 text-xs">No projeto: ampfy-databse (879187874934)</p>
+            </div>
+            <div class="mt-4 flex flex-wrap gap-2">
+                <span class="text-xs bg-green-500/20 text-green-400 px-3 py-1 rounded-full">🔒 READ-ONLY</span>
+                <span class="text-xs bg-blue-500/20 text-blue-400 px-3 py-1 rounded-full">⚡ Sem afetar trabalho da agência</span>
+                <span class="text-xs bg-purple-500/20 text-purple-400 px-3 py-1 rounded-full">🔐 Não pode modificar dados</span>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="text-center mt-8 text-slate-600 text-sm">
+            ALFA Digital Analytics • GA360 Access Request • 2025-12-16
+        </div>
+    </div>
+
+    <script>
+        function showState(state) {
+            const currentEl = document.getElementById('state-current');
+            const neededEl = document.getElementById('state-needed');
+            const btnCurrent = document.getElementById('btn-current');
+            const btnNeeded = document.getElementById('btn-needed');
+
+            if (state === 'current') {
+                currentEl.classList.remove('hidden');
+                neededEl.classList.add('hidden');
+                btnCurrent.classList.add('bg-red-500', 'text-white');
+                btnCurrent.classList.remove('text-slate-400');
+                btnNeeded.classList.remove('bg-green-500', 'text-white');
+                btnNeeded.classList.add('text-slate-400');
+            } else {
+                currentEl.classList.add('hidden');
+                neededEl.classList.remove('hidden');
+                btnCurrent.classList.remove('bg-red-500', 'text-white');
+                btnCurrent.classList.add('text-slate-400');
+                btnNeeded.classList.add('bg-green-500', 'text-white');
+                btnNeeded.classList.remove('text-slate-400');
+            }
+        }
+    </script>
+</body>
+</html>
